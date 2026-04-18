@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bankruptcy
+      POSTGRES_PASSWORD: bankruptcy
+      POSTGRES_DB: bankruptcy
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bankruptcy"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  parser:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://bankruptcy:bankruptcy@db:5432/bankruptcy
+      MAX_CONCURRENCY: 3
+      REQUEST_DELAY: 1.5
+      BROWSER_HEADLESS: "false"
+      PROXY_URL: ""
+      LOG_LEVEL: INFO
+      LOG_FILE: /app/logs/parser.log
+    volumes:
+      - ./inns.xlsx:/app/inns.xlsx:ro
+      - ./logs:/app/logs
+    command: ["--input", "/app/inns.xlsx"]
+
+volumes:
+  postgres_data:
